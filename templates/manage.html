@@ -42,6 +42,7 @@
                 <tr>
                     <th>Student Name</th>
                     <th>Student ID</th>
+                    <th>Distance</th>
                     <th>Time Marked</th>
                 </tr>
             </thead>
@@ -50,11 +51,12 @@
                 <tr>
                     <td>{{ student['student_name'] }}</td>
                     <td>{{ student['student_id'] }}</td>
+                    <td>{{ student['distance_meters'] }} m</td>
                     <td>{{ student['timestamp'] }}</td>
                 </tr>
                 {% else %}
                 <tr>
-                    <td colspan="3" style="text-align: center; color: #94a3b8;">Waiting for students to join...</td>
+                    <td colspan="4" style="text-align: center; color: #94a3b8;">Waiting for students to join...</td>
                 </tr>
                 {% endfor %}
             </tbody>

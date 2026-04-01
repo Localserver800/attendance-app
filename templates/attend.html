@@ -6,92 +6,84 @@
     <title>Mark Attendance</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
     <style>
-        body {
-            font-family: 'Inter', sans-serif;
-            background-color: #f4f7f6; /* Light grey background to match the dashboard */
-            color: #333;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            min-height: 100vh;
-            margin: 0;
-        }
-        .container {
-            background-color: #ffffff;
-            padding: 40px;
-            border-radius: 12px;
-            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.05); /* Soft shadow */
-            max-width: 400px;
-            width: 100%;
-            text-align: center;
-        }
-        h2 {
-            color: #2c3e50;
-            margin-top: 0;
-            margin-bottom: 10px;
-            font-weight: 700;
-        }
-        p {
-            color: #64748b;
-            font-size: 14px;
-            margin-bottom: 25px;
-        }
-        .input-group {
-            margin-bottom: 15px;
-            text-align: left;
-        }
-        .input-group input {
-            width: 100%;
-            padding: 12px;
-            border: 1px solid #cbd5e1;
-            border-radius: 8px;
-            font-size: 14px;
-            box-sizing: border-box;
-            transition: border-color 0.3s ease, box-shadow 0.3s ease;
-        }
-        .input-group input:focus {
-            outline: none;
-            border-color: #0066cc;
-            box-shadow: 0 0 0 3px rgba(0, 102, 204, 0.1); /* Nice blue glow on focus */
-        }
-        .btn-submit {
-            background-color: #0066cc;
-            color: white;
-            padding: 12px 24px;
-            font-size: 16px;
-            font-weight: 600;
-            border-radius: 8px;
-            border: none;
-            cursor: pointer;
-            width: 100%;
-            transition: background-color 0.3s ease, transform 0.1s ease;
-            box-sizing: border-box;
-            margin-top: 10px;
-        }
-        .btn-submit:hover {
-            background-color: #0052a3;
-        }
-        .btn-submit:active {
-            transform: scale(0.98);
-        }
+        body { font-family: 'Inter', sans-serif; background-color: #f4f7f6; color: #333; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; }
+        .container { background-color: #ffffff; padding: 40px; border-radius: 12px; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.05); max-width: 400px; width: 100%; text-align: center; }
+        h2 { color: #2c3e50; margin-top: 0; margin-bottom: 10px; font-weight: 700; }
+        p { color: #64748b; font-size: 14px; margin-bottom: 25px; }
+        .input-group { margin-bottom: 15px; text-align: left; }
+        .input-group input { width: 100%; padding: 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; box-sizing: border-box; }
+        .btn-submit { background-color: #0066cc; color: white; padding: 12px 24px; font-size: 16px; font-weight: 600; border-radius: 8px; border: none; cursor: pointer; width: 100%; margin-top: 10px; }
+        .btn-submit:hover { background-color: #0052a3; }
+        .btn-submit:disabled { background-color: #94a3b8; cursor: not-allowed; }
     </style>
 </head>
 <body>
     <div class="container">
         <h2>Class Attendance</h2>
-        <p>Please enter your details to mark yourself present.</p>
         
-        <form method="POST" action="/attend/{{ session_id }}">
+        {% if is_location_required %}
+            <p>📍 <strong>GPS Required:</strong> We will check your location to ensure you are in class.</p>
+        {% else %}
+            <p>Please enter your details to mark yourself present.</p>
+        {% endif %}
+        
+        <form id="attendForm" method="POST" action="/attend/{{ session_id }}">
             <div class="input-group">
                 <input type="text" name="student_name" placeholder="Full Name" required>
             </div>
             <div class="input-group">
                 <input type="text" name="student_id" placeholder="Student ID" required>
             </div>
-            <button type="submit" class="btn-submit">
-                Submit Attendance
+            
+            <input type="hidden" name="lat" id="lat">
+            <input type="hidden" name="lng" id="lng">
+            
+            <button type="button" class="btn-submit" onclick="submitAttendance()" id="submitBtn">
+                {% if is_location_required %} Verify Location & Submit {% else %} Submit Attendance {% endif %}
             </button>
         </form>
+        <p id="statusMsg" style="color: #ef4444; font-size: 14px; margin-top: 15px; font-weight: bold;"></p>
     </div>
+
+    <script>
+        // Jinja injects 'true' or 'false' directly into the JavaScript
+        const isLocationRequired = {{ 'true' if is_location_required else 'false' }};
+
+        function submitAttendance() {
+            const name = document.getElementsByName("student_name")[0].value;
+            const id = document.getElementsByName("student_id")[0].value;
+            if(!name || !id) {
+                alert("Please fill out your Name and Student ID first!");
+                return;
+            }
+
+            const btn = document.getElementById('submitBtn');
+            const status = document.getElementById('statusMsg');
+
+            if (isLocationRequired) {
+                btn.innerText = "Checking GPS...";
+                btn.disabled = true;
+
+                if (navigator.geolocation) {
+                    navigator.geolocation.getCurrentPosition(function(position) {
+                        document.getElementById('lat').value = position.coords.latitude;
+                        document.getElementById('lng').value = position.coords.longitude;
+                        document.getElementById('attendForm').submit();
+                    }, function(error) {
+                        status.innerText = "❌ You must allow Location Access to mark attendance.";
+                        btn.innerText = "Verify Location & Submit";
+                        btn.disabled = false;
+                    }, { enableHighAccuracy: true });
+                } else {
+                    status.innerText = "Your browser does not support GPS.";
+                }
+            } else {
+                // If the lecturer disabled GPS, just submit the form instantly
+                btn.innerText = "Submitting...";
+                btn.disabled = true;
+                document.getElementById('attendForm').submit();
+            }
+        }
+    </script>
 </body>
 </html>
