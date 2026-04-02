@@ -15,10 +15,31 @@
         .btn-submit { background-color: #0066cc; color: white; padding: 12px 24px; font-size: 16px; font-weight: 600; border-radius: 8px; border: none; cursor: pointer; width: 100%; margin-top: 10px; }
         .btn-submit:hover { background-color: #0052a3; }
         .btn-submit:disabled { background-color: #94a3b8; cursor: not-allowed; }
+        
+        /* Message Banners */
+        .alert-success { background-color: #d1fae5; color: #065f46; padding: 15px; border-radius: 8px; margin-bottom: 20px; }
+        .alert-error { background-color: #fee2e2; color: #991b1b; padding: 15px; border-radius: 8px; margin-bottom: 20px; }
     </style>
 </head>
 <body>
     <div class="container">
+        
+        {% if success == 'yes' %}
+            <div class="alert-success">
+                <h3 style="margin-top: 0; margin-bottom: 5px;">✅ Attendance Marked!</h3>
+                <p style="margin: 0; font-size: 13px;">
+                    {% if dist == 'off' %} Location check was disabled. {% else %} Verified: You were {{ dist }}m away. {% endif %}
+                </p>
+            </div>
+        {% endif %}
+
+        {% if error == 'duplicate' %}
+            <div class="alert-error">
+                <h3 style="margin-top: 0; margin-bottom: 5px;">⚠️ Already Registered</h3>
+                <p style="margin: 0; font-size: 13px;">A student with this ID has already marked attendance today.</p>
+            </div>
+        {% endif %}
+
         <h2>Class Attendance</h2>
         
         {% if is_location_required %}
@@ -46,7 +67,6 @@
     </div>
 
     <script>
-        // Jinja injects 'true' or 'false' directly into the JavaScript
         const isLocationRequired = {{ 'true' if is_location_required else 'false' }};
 
         function submitAttendance() {
@@ -78,7 +98,6 @@
                     status.innerText = "Your browser does not support GPS.";
                 }
             } else {
-                // If the lecturer disabled GPS, just submit the form instantly
                 btn.innerText = "Submitting...";
                 btn.disabled = true;
                 document.getElementById('attendForm').submit();
